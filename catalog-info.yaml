@@ -2,6 +2,101 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: platform
+  description: Platform engineering team that owns the developer portal.
 spec:
   type: team
+  profile:
+    displayName: Platform Team
+    email: platform@example.com
   children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: nuttayoz
+  description: Primary developer user for local and SSO testing.
+  annotations:
+    github.com/user-login: nuttayoz
+spec:
+  profile:
+    displayName: Nuttayos Suv
+    email: nuttayos.suv@aigencorp.com
+  memberOf:
+    - platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: developer-portal
+  description: Internal developer portal platform.
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: developer-portal-api
+  description: Public API surface for portal backend services.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:default/platform
+  system: developer-portal
+  definition: |
+    openapi: 3.0.3
+    info:
+      title: Developer Portal API
+      version: 1.0.0
+    paths:
+      /health:
+        get:
+          summary: Service health endpoint
+          responses:
+            '200':
+              description: OK
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: developer-portal-postgres
+  description: PostgreSQL database for the Backstage backend.
+spec:
+  type: database
+  owner: group:default/platform
+  system: developer-portal
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: developer-portal-backend
+  description: Backstage backend runtime and plugin host.
+  annotations:
+    github.com/project-slug: Silent-Spectrum/backstage
+    backstage.io/techdocs-ref: dir:.
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/platform
+  system: developer-portal
+  providesApis:
+    - api:default/developer-portal-api
+  dependsOn:
+    - resource:default/developer-portal-postgres
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: developer-portal-frontend
+  description: Backstage frontend web application.
+  annotations:
+    github.com/project-slug: Silent-Spectrum/backstage
+    backstage.io/techdocs-ref: dir:.
+spec:
+  type: website
+  lifecycle: production
+  owner: group:default/platform
+  system: developer-portal
+  consumesApis:
+    - api:default/developer-portal-api
+  dependsOn:
+    - component:default/developer-portal-backend
